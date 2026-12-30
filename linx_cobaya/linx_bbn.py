@@ -96,6 +96,8 @@ class LinxBBN(Theory):
     # --- YAML-settable options -------------------------------------------
     linx_path: str = ""
     nuclear_net: str = "key_PRIMAT_2023"
+    # "diffrax", or "modax" for LINX's compiled kernels (linx-bbn[modax], https://github.com/JiangJQ2000/LINX).
+    solver: str = "diffrax"
     rtol: float = 1e-6
     atol: float = 1e-9
     sampling_nTOp: int = 150
@@ -148,6 +150,10 @@ class LinxBBN(Theory):
                 f"dNeff_convention must be 'final' or 'init', "
                 f"not {self.dNeff_convention!r}."
             )
+        if self.solver not in ("diffrax", "modax"):
+            raise ValueError(
+                f"solver must be 'diffrax' or 'modax', not {self.solver!r}."
+            )
         _add_linx_path(self.linx_path)
 
         # NB: importing any LINX module enables JAX x64 globally (linx/const.py:3).
@@ -167,11 +173,19 @@ class LinxBBN(Theory):
         self._linx = linx
         self._ypBBN_to_yhe = ypBBN_to_yhe
 
+        # LINX's two models have different diffrax solvers, their defaults.
+        solver = {}
+        if self.solver == "modax":
+            import linx.modax_solver  # noqa: F401  (fails here if LINX has none)
+
+            solver["solver"] = "modax"
         # throw=False: a failed solve returns NaN, which calculate() turns into
         # zero likelihood instead of killing the chain.
-        self._bkg = BackgroundModel(throw=False, max_steps=self.bkg_max_steps)
+        self._bkg = BackgroundModel(
+            throw=False, max_steps=self.bkg_max_steps, **solver
+        )
         self._abd = AbundanceModel(
-            NuclearRates(nuclear_net=self.nuclear_net), throw=False
+            NuclearRates(nuclear_net=self.nuclear_net), throw=False, **solver
         )
 
         # Fixed-shape zero nuisance vector when not sampling. Always pass an

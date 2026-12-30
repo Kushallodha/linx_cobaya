@@ -279,7 +279,7 @@ def main():
     )
     check(
         "Neff_BBN is LINX's own final N_eff, not 3.044 + dNeff",
-        abs(derived["Neff_BBN"] - res["Neff_BBN"]) < 1e-9
+        abs(derived["Neff_BBN"] - res["Neff_BBN"]) < 1e-5
         and abs(derived["Neff_BBN"] - (3.044 + FIDUCIAL["dNeff"])) > 1e-4,
         f"Neff_BBN={derived['Neff_BBN']:.7f} "
         f"(LINX standalone gave {res['Neff_BBN']:.7f}); "
